@@ -119,5 +119,55 @@
       "index": { "type": "int" }
     }
   },
-  "canvasAspectRatio": "畫布比例"
+  "canvasAspectRatio": "畫布比例",
+  "homeCreateVideo": "製作影片",
+  "videoEditorTitle": "照片動畫",
+  "videoRandomizeTooltip": "隨機動畫",
+  "videoExportTooltip": "匯出影片",
+  "videoExporting": "正在匯出影片...",
+  "videoExportProgress": "匯出影片中 {percent}%",
+  "@videoExportProgress": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "videoSavedToAlbum": "影片已儲存至相簿",
+  "videoExportFailed": "匯出失敗：{error}",
+  "@videoExportFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "videoDiscardTitle": "放棄目前的影片？",
+  "videoDiscardMessage": "返回後目前的時間軸與動畫設定不會保留。",
+  "videoReselectTitle": "重新選擇照片？",
+  "videoReselectMessage": "重新選擇後，目前的時間軸與隨機動畫會重新產生。",
+  "videoTimelineTitle": "時間軸",
+  "videoAnimLeftToRight": "左→右飛入",
+  "videoAnimRightToLeft": "右→左飛入",
+  "videoAnimTopToBottom": "上→下飛入",
+  "videoAnimBottomToTop": "下→上飛入",
+  "videoAnimZoomIn": "放大淡入",
+  "videoAnimZoomOut": "縮小淡入",
+  "videoAnimNone": "無動畫",
+  "videoEditClipButton": "調整此張",
+  "videoClipIndexTitle": "第 {index} 張照片",
+  "@videoClipIndexTitle": {
+    "placeholders": {
+      "index": { "type": "int" }
+    }
+  },
+  "videoClipAnimationLabel": "動畫效果",
+  "videoClipDurationLabel": "顯示時間",
+  "videoClipDurationSeconds": "{seconds} 秒",
+  "@videoClipDurationSeconds": {
+    "placeholders": {
+      "seconds": { "type": "String" }
+    }
+  },
+  "videoClipSpeedLabel": "動畫速度",
+  "videoSpeedFast": "快",
+  "videoSpeedNormal": "適中",
+  "videoSpeedSlow": "慢",
+  "videoTimelineEditHint": "再次點擊選中照片可個別調整動畫與秒數"
 }

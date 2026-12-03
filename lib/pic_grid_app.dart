@@ -23,13 +23,13 @@ class PicGridApp extends StatelessWidget {
         builder: (context, widget) {
           final MediaQueryData data = MediaQuery.of(context);
           return ValueListenableBuilder<bool>(
-            valueListenable: AdVisibilityService.instance,
-            builder: (context, isSubscribed, _) => MediaQuery(
+            valueListenable: AdVisibilityService.instance.bannerVisibility,
+            builder: (context, shouldShowBanner, _) => MediaQuery(
               data: data.copyWith(textScaler: TextScaler.noScaling),
               child: Column(
                 children: [
                   Expanded(child: widget ?? Container()),
-                  if (!isSubscribed) const AdBanner(),
+                  if (shouldShowBanner) const AdBanner(),
                 ],
               ),
             ),

@@ -13,6 +13,8 @@ import 'package:pic_grid/ui/view/web_view/privacy_policy_view/privacy_policy_vie
 import 'package:pic_grid/ui/view/web_view/privacy_policy_view/privacy_policy_view_binding.dart';
 import 'package:pic_grid/ui/view/grid_collage/grid_collage_view.dart';
 import 'package:pic_grid/ui/view/grid_collage/grid_collage_view_binding.dart';
+import 'package:pic_grid/ui/view/photo_video/photo_video_view.dart';
+import 'package:pic_grid/ui/view/photo_video/photo_video_view_binding.dart';
 
 class Pages {
   static final pages = [
@@ -41,6 +43,11 @@ class Pages {
       name: Routes.gridCollageView,
       page: () => const GridCollageView(),
       binding: GridCollageViewBinding(),
+    ),
+    GetPage(
+      name: Routes.photoVideoView,
+      page: () => const PhotoVideoView(),
+      binding: PhotoVideoViewBinding(),
     ),
     GetPage(
       name: Routes.subscriptionView,

@@ -72,10 +72,18 @@ class HomeView extends GetView<HomeViewController> {
                   ),
                   const SizedBox(height: 36),
                   PrimaryButton(
-                    text: S.current.homePickPhoto, // Grid Collage button
+                    text: S.of(context).homePickPhoto, // Grid Collage button
                     icon: Icons.grid_view_outlined,
                     height: 64,
                     onTap: controller.pickImages,
+                  ),
+                  const SizedBox(height: 16),
+                  PrimaryButton(
+                    text: S.of(context).homeCreateVideo, // Photo Video button
+                    icon: Icons.movie_creation_outlined,
+                    height: 64,
+                    backgroundColor: AppColors.primaryColorDark,
+                    onTap: controller.pickVideoImages,
                   ),
                 ],
               ),

@@ -119,5 +119,55 @@
       "index": { "type": "int" }
     }
   },
-  "canvasAspectRatio": "Canvas aspect ratio"
+  "canvasAspectRatio": "Canvas aspect ratio",
+  "homeCreateVideo": "Create video",
+  "videoEditorTitle": "Photo Animation",
+  "videoRandomizeTooltip": "Randomize animations",
+  "videoExportTooltip": "Export video",
+  "videoExporting": "Exporting video...",
+  "videoExportProgress": "Exporting video {percent}%",
+  "@videoExportProgress": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "videoSavedToAlbum": "Video saved to album",
+  "videoExportFailed": "Export failed: {error}",
+  "@videoExportFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "videoDiscardTitle": "Discard current video?",
+  "videoDiscardMessage": "Your current timeline and animations will not be kept.",
+  "videoReselectTitle": "Select photos again?",
+  "videoReselectMessage": "Selecting photos again will reset the current timeline and animations.",
+  "videoTimelineTitle": "Timeline",
+  "videoAnimLeftToRight": "Fly Left → Right",
+  "videoAnimRightToLeft": "Fly Right → Left",
+  "videoAnimTopToBottom": "Fly Top → Bottom",
+  "videoAnimBottomToTop": "Fly Bottom → Top",
+  "videoAnimZoomIn": "Zoom In",
+  "videoAnimZoomOut": "Zoom Out",
+  "videoAnimNone": "None",
+  "videoEditClipButton": "Edit clip",
+  "videoClipIndexTitle": "Photo {index}",
+  "@videoClipIndexTitle": {
+    "placeholders": {
+      "index": { "type": "int" }
+    }
+  },
+  "videoClipAnimationLabel": "Animation",
+  "videoClipDurationLabel": "Duration",
+  "videoClipDurationSeconds": "{seconds}s",
+  "@videoClipDurationSeconds": {
+    "placeholders": {
+      "seconds": { "type": "String" }
+    }
+  },
+  "videoClipSpeedLabel": "Animation speed",
+  "videoSpeedFast": "Fast",
+  "videoSpeedNormal": "Normal",
+  "videoSpeedSlow": "Slow",
+  "videoTimelineEditHint": "Tap the active photo again to customize animation & duration"
 }

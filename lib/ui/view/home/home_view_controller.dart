@@ -19,6 +19,16 @@ class HomeViewController extends GetxController with LoadingMixin {
     await Get.toNamed(Routes.gridCollageView, arguments: images);
   }
 
+  Future<void> pickVideoImages() async {
+    final context = Get.context;
+    if (context == null) return;
+    final images = await PhotoPickerView.pick(context);
+
+    if (images.isEmpty) return;
+
+    await Get.toNamed(Routes.photoVideoView, arguments: images);
+  }
+
   @override
   void onInit() async {
     super.onInit();

@@ -119,5 +119,55 @@
       "index": { "type": "int" }
     }
   },
-  "canvasAspectRatio": "画布比例"
+  "canvasAspectRatio": "画布比例",
+  "homeCreateVideo": "制作视频",
+  "videoEditorTitle": "照片动画",
+  "videoRandomizeTooltip": "随机动画",
+  "videoExportTooltip": "导出视频",
+  "videoExporting": "正在导出视频...",
+  "videoExportProgress": "导出视频中 {percent}%",
+  "@videoExportProgress": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "videoSavedToAlbum": "视频已保存至相册",
+  "videoExportFailed": "导出失败：{error}",
+  "@videoExportFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "videoDiscardTitle": "放弃当前的视频？",
+  "videoDiscardMessage": "返回后当前的时间轴与动画设置不会保留。",
+  "videoReselectTitle": "重新选择照片？",
+  "videoReselectMessage": "重新选择后，当前的时间轴与随机动画会重新生成。",
+  "videoTimelineTitle": "时间轴",
+  "videoAnimLeftToRight": "左→右飞入",
+  "videoAnimRightToLeft": "右→左飞入",
+  "videoAnimTopToBottom": "上→下飞入",
+  "videoAnimBottomToTop": "下→上飞入",
+  "videoAnimZoomIn": "放大淡入",
+  "videoAnimZoomOut": "缩小淡入",
+  "videoAnimNone": "无动画",
+  "videoEditClipButton": "调整此张",
+  "videoClipIndexTitle": "第 {index} 张照片",
+  "@videoClipIndexTitle": {
+    "placeholders": {
+      "index": { "type": "int" }
+    }
+  },
+  "videoClipAnimationLabel": "动画效果",
+  "videoClipDurationLabel": "显示时间",
+  "videoClipDurationSeconds": "{seconds} 秒",
+  "@videoClipDurationSeconds": {
+    "placeholders": {
+      "seconds": { "type": "String" }
+    }
+  },
+  "videoClipSpeedLabel": "动画速度",
+  "videoSpeedFast": "快",
+  "videoSpeedNormal": "适中",
+  "videoSpeedSlow": "慢",
+  "videoTimelineEditHint": "再次点击选中照片可单独调整动画与时长"
 }

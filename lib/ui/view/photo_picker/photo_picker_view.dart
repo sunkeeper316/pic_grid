@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:pic_grid/generated/l10n.dart';
+import 'package:pic_grid/services/ad_visibility_service.dart';
 
 class PhotoPickerView extends StatefulWidget {
   const PhotoPickerView({super.key});
@@ -12,10 +13,15 @@ class PhotoPickerView extends StatefulWidget {
   static const int maxAssets = 12;
 
   static Future<List<XFile>> pick(BuildContext context) async {
-    return await Navigator.of(context).push<List<XFile>>(
-          MaterialPageRoute(builder: (_) => const PhotoPickerView()),
-        ) ??
-        const [];
+    AdVisibilityService.instance.pushBannerSuppression();
+    try {
+      return await Navigator.of(context).push<List<XFile>>(
+            MaterialPageRoute(builder: (_) => const PhotoPickerView()),
+          ) ??
+          const [];
+    } finally {
+      AdVisibilityService.instance.popBannerSuppression();
+    }
   }
 
   @override
