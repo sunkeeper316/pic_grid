@@ -2,6 +2,8 @@ import AVFoundation
 import CoreGraphics
 import CoreVideo
 import Flutter
+import MediaPlayer
+import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
 
@@ -25,7 +27,11 @@ import UniformTypeIdentifiers
   }
 }
 
-private final class PhotoVideoAudioBridge: NSObject, UIDocumentPickerDelegate {
+private final class PhotoVideoAudioBridge: NSObject,
+  UIDocumentPickerDelegate,
+  PHPickerViewControllerDelegate,
+  MPMediaPickerControllerDelegate
+{
   private let channel: FlutterMethodChannel
   private var audioPlayer: AVAudioPlayer?
   private var pendingPickResult: FlutterResult?
@@ -42,6 +48,10 @@ private final class PhotoVideoAudioBridge: NSObject, UIDocumentPickerDelegate {
       switch call.method {
       case "pickAudioFile":
         self.handlePickAudioFile(result: result)
+      case "pickAudioFromVideo":
+        self.handlePickAudioFromVideo(result: result)
+      case "pickAudioFromMusicLibrary":
+        self.handlePickAudioFromMusicLibrary(result: result)
       case "prepareAudio":
         self.handlePrepareAudio(arguments: call.arguments, result: result)
       case "playAudio":
@@ -126,6 +136,307 @@ private final class PhotoVideoAudioBridge: NSObject, UIDocumentPickerDelegate {
     let callback = pendingPickResult
     pendingPickResult = nil
     callback?(nil)
+  }
+
+  private func handlePickAudioFromVideo(result: @escaping FlutterResult) {
+    if let existing = pendingPickResult {
+      existing(nil)
+      pendingPickResult = nil
+    }
+
+    guard let presenter = topViewController() else {
+      result(FlutterError(code: "NO_PRESENTER", message: "Unable to present video picker.", details: nil))
+      return
+    }
+
+    pendingPickResult = result
+    var config = PHPickerConfiguration()
+    config.filter = .videos
+    config.selectionLimit = 1
+    let picker = PHPickerViewController(configuration: config)
+    picker.delegate = self
+    presenter.present(picker, animated: true)
+  }
+
+  func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+    picker.dismiss(animated: true)
+
+    let callback = pendingPickResult
+    pendingPickResult = nil
+
+    guard let picked = results.first else {
+      callback?(nil)
+      return
+    }
+
+    let provider = picked.itemProvider
+    let suggestedName = provider.suggestedName
+    guard provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier) else {
+      callback?(
+        FlutterError(
+          code: "INVALID_VIDEO",
+          message: "Selected item is not a supported video.",
+          details: nil
+        )
+      )
+      return
+    }
+
+    provider.loadFileRepresentation(forTypeIdentifier: UTType.movie.identifier) { [weak self] url, error in
+      guard let self else { return }
+      if let error {
+        DispatchQueue.main.async {
+          callback?(
+            FlutterError(
+              code: "LOAD_VIDEO_FAILED",
+              message: error.localizedDescription,
+              details: nil
+            )
+          )
+        }
+        return
+      }
+      guard let sourceURL = url else {
+        DispatchQueue.main.async { callback?(nil) }
+        return
+      }
+
+      // Copy synchronously before PHPicker deletes the temporary representation.
+      let ext = sourceURL.pathExtension.isEmpty ? "mov" : sourceURL.pathExtension.lowercased()
+      let tempVideoURL = FileManager.default.temporaryDirectory
+        .appendingPathComponent("pic_grid_extract_src_\(Int(Date().timeIntervalSince1970 * 1000)).\(ext)")
+      try? FileManager.default.removeItem(at: tempVideoURL)
+
+      do {
+        try FileManager.default.copyItem(at: sourceURL, to: tempVideoURL)
+      } catch {
+        DispatchQueue.main.async {
+          callback?(
+            FlutterError(
+              code: "COPY_FAILED",
+              message: error.localizedDescription,
+              details: nil
+            )
+          )
+        }
+        return
+      }
+
+      let baseName = (suggestedName?.isEmpty == false ? suggestedName! : sourceURL.deletingPathExtension().lastPathComponent)
+      self.exportAudioTrackToM4A(
+        sourceURL: tempVideoURL,
+        displayName: "\(baseName).m4a",
+        deleteSourceAfter: true,
+        callback: callback
+      )
+    }
+  }
+
+  private func handlePickAudioFromMusicLibrary(result: @escaping FlutterResult) {
+    if let existing = pendingPickResult {
+      existing(nil)
+      pendingPickResult = nil
+    }
+
+    MPMediaLibrary.requestAuthorization { [weak self] status in
+      DispatchQueue.main.async {
+        guard let self else { return }
+        guard status == .authorized else {
+          result(
+            FlutterError(
+              code: "PERMISSION_DENIED",
+              message: "Media library permission denied.",
+              details: nil
+            )
+          )
+          return
+        }
+        guard let presenter = self.topViewController() else {
+          result(
+            FlutterError(
+              code: "NO_PRESENTER",
+              message: "Unable to present music picker.",
+              details: nil
+            )
+          )
+          return
+        }
+
+        self.pendingPickResult = result
+        let picker = MPMediaPickerController(mediaTypes: .music)
+        picker.delegate = self
+        picker.allowsPickingMultipleItems = false
+        picker.showsCloudItems = false
+        picker.showsItemsWithProtectedAssets = true
+        presenter.present(picker, animated: true)
+      }
+    }
+  }
+
+  func mediaPicker(
+    _ mediaPicker: MPMediaPickerController,
+    didPickMediaItems mediaItemCollection: MPMediaItemCollection
+  ) {
+    mediaPicker.dismiss(animated: true)
+
+    let callback = pendingPickResult
+    pendingPickResult = nil
+
+    guard let item = mediaItemCollection.items.first else {
+      callback?(nil)
+      return
+    }
+
+    if item.hasProtectedAsset || item.assetURL == nil {
+      callback?(
+        FlutterError(
+          code: "DRM_PROTECTED",
+          message: "Selected song is DRM protected.",
+          details: nil
+        )
+      )
+      return
+    }
+
+    let title = (item.title?.isEmpty == false ? item.title! : "Music")
+    exportAudioTrackToM4A(
+      sourceURL: item.assetURL!,
+      displayName: "\(title).m4a",
+      deleteSourceAfter: false,
+      callback: callback
+    )
+  }
+
+  func mediaPickerDidCancel(_ mediaPicker: MPMediaPickerController) {
+    mediaPicker.dismiss(animated: true)
+    let callback = pendingPickResult
+    pendingPickResult = nil
+    callback?(nil)
+  }
+
+  private func exportAudioTrackToM4A(
+    sourceURL: URL,
+    displayName: String,
+    deleteSourceAfter: Bool,
+    callback: FlutterResult?
+  ) {
+    let cleanupSource = {
+      if deleteSourceAfter {
+        try? FileManager.default.removeItem(at: sourceURL)
+      }
+    }
+
+    let asset = AVURLAsset(url: sourceURL)
+    guard let audioTrack = asset.tracks(withMediaType: .audio).first else {
+      cleanupSource()
+      DispatchQueue.main.async {
+        callback?(
+          FlutterError(
+            code: "NO_AUDIO_TRACK",
+            message: "Selected media does not contain an audio track.",
+            details: nil
+          )
+        )
+      }
+      return
+    }
+
+    let duration = asset.duration
+    guard duration.isValid, duration > .zero else {
+      cleanupSource()
+      DispatchQueue.main.async {
+        callback?(
+          FlutterError(
+            code: "NO_AUDIO_TRACK",
+            message: "Selected media has zero duration.",
+            details: nil
+          )
+        )
+      }
+      return
+    }
+
+    let composition = AVMutableComposition()
+    guard let compAudio = composition.addMutableTrack(
+      withMediaType: .audio,
+      preferredTrackID: kCMPersistentTrackID_Invalid
+    ) else {
+      cleanupSource()
+      DispatchQueue.main.async {
+        callback?(
+          FlutterError(
+            code: "EXTRACT_FAILED",
+            message: "Unable to create audio composition.",
+            details: nil
+          )
+        )
+      }
+      return
+    }
+
+    do {
+      try compAudio.insertTimeRange(
+        CMTimeRange(start: .zero, duration: duration),
+        of: audioTrack,
+        at: .zero
+      )
+    } catch {
+      cleanupSource()
+      DispatchQueue.main.async {
+        callback?(
+          FlutterError(
+            code: "EXTRACT_FAILED",
+            message: error.localizedDescription,
+            details: nil
+          )
+        )
+      }
+      return
+    }
+
+    let destURL = FileManager.default.temporaryDirectory
+      .appendingPathComponent("pic_grid_audio_\(Int(Date().timeIntervalSince1970 * 1000)).m4a")
+    try? FileManager.default.removeItem(at: destURL)
+
+    guard let exportSession = AVAssetExportSession(
+      asset: composition,
+      presetName: AVAssetExportPresetAppleM4A
+    ) else {
+      cleanupSource()
+      DispatchQueue.main.async {
+        callback?(
+          FlutterError(
+            code: "EXTRACT_FAILED",
+            message: "Unable to create audio export session.",
+            details: nil
+          )
+        )
+      }
+      return
+    }
+
+    exportSession.outputURL = destURL
+    exportSession.outputFileType = .m4a
+    exportSession.exportAsynchronously {
+      cleanupSource()
+      DispatchQueue.main.async {
+        if exportSession.status == .completed {
+          callback?([
+            "path": destURL.path,
+            "name": displayName,
+          ])
+        } else {
+          try? FileManager.default.removeItem(at: destURL)
+          callback?(
+            FlutterError(
+              code: "EXTRACT_FAILED",
+              message: exportSession.error?.localizedDescription ?? "Failed to extract audio.",
+              details: nil
+            )
+          )
+        }
+      }
+    }
   }
 
   private func handlePrepareAudio(arguments: Any?, result: @escaping FlutterResult) {

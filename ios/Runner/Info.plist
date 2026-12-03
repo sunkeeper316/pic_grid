@@ -28,6 +28,8 @@
 	<string>ca-app-pub-3781354877489698~8570057445</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>PicGrids needs access to your media library so you can choose local songs as background music for your videos.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>PicGrids needs access to your photo library to save your edited images.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

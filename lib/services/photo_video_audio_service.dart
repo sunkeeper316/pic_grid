@@ -24,10 +24,29 @@ class PhotoVideoAudioService {
   /// Opens the native file picker for audio files and returns a readable local
   /// file path + display name, or `null` if the user cancels.
   static Future<PickedAudioFile?> pickAudioFile() async {
+    return _invokeAudioPicker('pickAudioFile');
+  }
+
+  /// Opens the native gallery video picker and extracts the video's audio track
+  /// into a local `.m4a` file.
+  ///
+  /// Throws a [PlatformException] with code `NO_AUDIO_TRACK` if the chosen
+  /// video has no sound.
+  static Future<PickedAudioFile?> pickAudioFromVideo() async {
+    return _invokeAudioPicker('pickAudioFromVideo');
+  }
+
+  /// Opens the native music library picker (iOS Music / Android local audio).
+  ///
+  /// Throws a [PlatformException] with code `DRM_PROTECTED` if the chosen song
+  /// is DRM-encrypted (e.g. Apple Music streaming).
+  static Future<PickedAudioFile?> pickAudioFromMusicLibrary() async {
+    return _invokeAudioPicker('pickAudioFromMusicLibrary');
+  }
+
+  static Future<PickedAudioFile?> _invokeAudioPicker(String method) async {
     if (!_isSupported) return null;
-    final raw = await _channel.invokeMapMethod<String, dynamic>(
-      'pickAudioFile',
-    );
+    final raw = await _channel.invokeMapMethod<String, dynamic>(method);
     if (raw == null) return null;
     final path = raw['path'] as String?;
     final name = raw['name'] as String?;

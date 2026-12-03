@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
@@ -15,6 +16,8 @@ import 'package:pic_grid/services/photo_video_project_service.dart';
 import 'package:pic_grid/services/review_prompt_service.dart';
 import 'package:pic_grid/ui/view/photo_picker/photo_picker_view.dart';
 
+enum MusicImportSource { video, musicLibrary, files }
+
 class PhotoVideoViewController extends GetxController
     with GetSingleTickerProviderStateMixin {
   final clips = <PhotoVideoClip>[].obs;
@@ -23,6 +26,7 @@ class PhotoVideoViewController extends GetxController
   final currentTimeMs = 0.obs;
   final isExporting = false.obs;
   final exportProgress = 0.0.obs;
+  final isImportingAudio = false.obs;
   final selectedAudioPath = RxnString();
   final selectedAudioName = RxnString();
 
@@ -243,13 +247,20 @@ class PhotoVideoViewController extends GetxController
     aspectRatio.value = ratio;
   }
 
-  Future<void> pickMusicFile() async {
-    if (isExporting.value) return;
+  Future<void> importMusic(MusicImportSource source) async {
+    if (isExporting.value || isImportingAudio.value) return;
     final wasPlaying = isPlaying.value;
     pause();
+    isImportingAudio.value = true;
 
     try {
-      final picked = await PhotoVideoAudioService.pickAudioFile();
+      final picked = switch (source) {
+        MusicImportSource.video =>
+          await PhotoVideoAudioService.pickAudioFromVideo(),
+        MusicImportSource.musicLibrary =>
+          await PhotoVideoAudioService.pickAudioFromMusicLibrary(),
+        MusicImportSource.files => await PhotoVideoAudioService.pickAudioFile(),
+      };
       if (picked == null) {
         if (wasPlaying) play();
         return;
@@ -259,6 +270,20 @@ class PhotoVideoViewController extends GetxController
         name: picked.name,
         autoplay: true,
       );
+    } on PlatformException catch (error) {
+      final message = switch (error.code) {
+        'DRM_PROTECTED' => S.current.videoMusicDrmProtected,
+        'NO_AUDIO_TRACK' => S.current.videoMusicNoAudioTrack,
+        _ => S.current.videoMusicLoadFailed,
+      };
+      Get.snackbar(
+        S.current.error,
+        message,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 4),
+      );
+      if (wasPlaying) play();
     } catch (_) {
       Get.snackbar(
         S.current.error,
@@ -267,6 +292,8 @@ class PhotoVideoViewController extends GetxController
         colorText: Colors.white,
       );
       if (wasPlaying) play();
+    } finally {
+      isImportingAudio.value = false;
     }
   }
 

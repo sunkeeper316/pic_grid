@@ -99,6 +99,119 @@ class PhotoVideoView extends GetView<PhotoVideoViewController> {
     );
   }
 
+  void _showMusicSourceSheet(BuildContext context) {
+    if (controller.isExporting.value || controller.isImportingAudio.value) return;
+    final s = S.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.lightGary,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  s.videoMusicSourceTitle,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildMusicSourceTile(
+                context: sheetContext,
+                icon: Icons.video_library_rounded,
+                iconColor: AppColors.darkBlueGreen,
+                title: s.videoMusicFromVideo,
+                subtitle: s.videoMusicFromVideoSubtitle,
+                source: MusicImportSource.video,
+              ),
+              _buildMusicSourceTile(
+                context: sheetContext,
+                icon: Icons.library_music_rounded,
+                iconColor: AppColors.primaryColor,
+                title: s.videoMusicFromLibrary,
+                subtitle: s.videoMusicFromLibrarySubtitle,
+                source: MusicImportSource.musicLibrary,
+              ),
+              _buildMusicSourceTile(
+                context: sheetContext,
+                icon: Icons.folder_open_rounded,
+                iconColor: AppColors.blueGreen,
+                title: s.videoMusicFromFiles,
+                subtitle: s.videoMusicFromFilesSubtitle,
+                source: MusicImportSource.files,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMusicSourceTile({
+    required BuildContext context,
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required MusicImportSource source,
+  }) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: iconColor.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, color: iconColor, size: 22),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: const TextStyle(color: Colors.white60, fontSize: 12),
+      ),
+      trailing: const Icon(
+        Icons.chevron_right_rounded,
+        color: Colors.white38,
+      ),
+      onTap: () {
+        Navigator.of(context).pop();
+        controller.importMusic(source);
+      },
+    );
+  }
+
   void _showClipEditorSheet(BuildContext context, int initialIndex) {
     if (controller.isExporting.value || controller.clips.isEmpty) return;
     final clampedIndex = initialIndex.clamp(0, controller.clips.length - 1);
@@ -157,7 +270,9 @@ class PhotoVideoView extends GetView<PhotoVideoViewController> {
                           : Colors.white,
                     ),
                     tooltip: s.videoMusicTooltip,
-                    onPressed: exporting ? null : controller.pickMusicFile,
+                    onPressed: exporting || controller.isImportingAudio.value
+                        ? null
+                        : () => _showMusicSourceSheet(context),
                   ),
                   IconButton(
                     icon: const Icon(Icons.aspect_ratio),
@@ -323,6 +438,7 @@ class PhotoVideoView extends GetView<PhotoVideoViewController> {
         final isPlaying = controller.isPlaying.value;
         final audioName = controller.selectedAudioName.value;
         final hasAudio = controller.selectedAudioPath.value != null;
+        final importingAudio = controller.isImportingAudio.value;
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -331,6 +447,7 @@ class PhotoVideoView extends GetView<PhotoVideoViewController> {
               context,
               hasAudio: hasAudio,
               audioName: audioName,
+              importingAudio: importingAudio,
             ),
             const SizedBox(height: 6),
             Row(
@@ -502,9 +619,10 @@ class PhotoVideoView extends GetView<PhotoVideoViewController> {
     BuildContext context, {
     required bool hasAudio,
     required String? audioName,
+    required bool importingAudio,
   }) {
     final s = S.of(context);
-    final disabled = controller.isExporting.value;
+    final disabled = controller.isExporting.value || importingAudio;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -518,18 +636,30 @@ class PhotoVideoView extends GetView<PhotoVideoViewController> {
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.music_note_rounded,
-            size: 16,
-            color: hasAudio ? AppColors.blueGreen : Colors.white60,
-          ),
+          if (importingAudio)
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.blueGreen,
+              ),
+            )
+          else
+            Icon(
+              Icons.music_note_rounded,
+              size: 16,
+              color: hasAudio ? AppColors.blueGreen : Colors.white60,
+            ),
           const SizedBox(width: 8),
           Expanded(
             child: GestureDetector(
-              onTap: disabled ? null : controller.pickMusicFile,
+              onTap: disabled ? null : () => _showMusicSourceSheet(context),
               behavior: HitTestBehavior.opaque,
               child: Text(
-                hasAudio
+                importingAudio
+                    ? s.videoMusicImporting
+                    : hasAudio
                     ? (audioName ?? s.videoMusicTooltip)
                     : s.videoImportMusic,
                 maxLines: 1,
@@ -542,9 +672,9 @@ class PhotoVideoView extends GetView<PhotoVideoViewController> {
               ),
             ),
           ),
-          if (hasAudio) ...[
+          if (!importingAudio && hasAudio) ...[
             TextButton(
-              onPressed: disabled ? null : controller.pickMusicFile,
+              onPressed: disabled ? null : () => _showMusicSourceSheet(context),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.blueGreen,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -564,9 +694,9 @@ class PhotoVideoView extends GetView<PhotoVideoViewController> {
               padding: const EdgeInsets.only(left: 2),
               constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
             ),
-          ] else
+          ] else if (!importingAudio)
             GestureDetector(
-              onTap: disabled ? null : controller.pickMusicFile,
+              onTap: disabled ? null : () => _showMusicSourceSheet(context),
               child: const Icon(
                 Icons.add_circle_outline_rounded,
                 size: 18,

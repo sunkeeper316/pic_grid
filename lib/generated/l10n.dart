@@ -18,8 +18,10 @@ class S {
   static S? _current;
 
   static S get current {
-    assert(_current != null,
-        'No instance of S was loaded. Try to initialize the S delegate before accessing S.current.');
+    assert(
+      _current != null,
+      'No instance of S was loaded. Try to initialize the S delegate before accessing S.current.',
+    );
     return _current!;
   }
 
@@ -41,8 +43,10 @@ class S {
 
   static S of(BuildContext context) {
     final instance = S.maybeOf(context);
-    assert(instance != null,
-        'No instance of S present in the widget tree. Did you add S.delegate in localizationsDelegates?');
+    assert(
+      instance != null,
+      'No instance of S present in the widget tree. Did you add S.delegate in localizationsDelegates?',
+    );
     return instance!;
   }
 
@@ -52,92 +56,47 @@ class S {
 
   /// `PicGrids`
   String get appTitle {
-    return Intl.message(
-      'PicGrids',
-      name: 'appTitle',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('PicGrids', name: 'appTitle', desc: '', args: []);
   }
 
   /// `OK`
   String get ok {
-    return Intl.message(
-      'OK',
-      name: 'ok',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('OK', name: 'ok', desc: '', args: []);
   }
 
   /// `Cancel`
   String get cancel {
-    return Intl.message(
-      'Cancel',
-      name: 'cancel',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Cancel', name: 'cancel', desc: '', args: []);
   }
 
   /// `Reset`
   String get reset {
-    return Intl.message(
-      'Reset',
-      name: 'reset',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Reset', name: 'reset', desc: '', args: []);
   }
 
   /// `Done`
   String get done {
-    return Intl.message(
-      'Done',
-      name: 'done',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Done', name: 'done', desc: '', args: []);
   }
 
   /// `Delete`
   String get delete {
-    return Intl.message(
-      'Delete',
-      name: 'delete',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Delete', name: 'delete', desc: '', args: []);
   }
 
   /// `Save`
   String get save {
-    return Intl.message(
-      'Save',
-      name: 'save',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Save', name: 'save', desc: '', args: []);
   }
 
   /// `Error`
   String get error {
-    return Intl.message(
-      'Error',
-      name: 'error',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Error', name: 'error', desc: '', args: []);
   }
 
   /// `Success`
   String get success {
-    return Intl.message(
-      'Success',
-      name: 'success',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Success', name: 'success', desc: '', args: []);
   }
 
   /// `Start selecting photos for collage or clipping`
@@ -192,12 +151,7 @@ class S {
 
   /// `Add`
   String get pickerAdd {
-    return Intl.message(
-      'Add',
-      name: 'pickerAdd',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Add', name: 'pickerAdd', desc: '', args: []);
   }
 
   /// `Select 2 to 12 photos`
@@ -232,22 +186,12 @@ class S {
 
   /// `Edit`
   String get editorTitle {
-    return Intl.message(
-      'Edit',
-      name: 'editorTitle',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Edit', name: 'editorTitle', desc: '', args: []);
   }
 
   /// `Crop`
   String get editorCropTooltip {
-    return Intl.message(
-      'Crop',
-      name: 'editorCropTooltip',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Crop', name: 'editorCropTooltip', desc: '', args: []);
   }
 
   /// `Delete`
@@ -352,12 +296,7 @@ class S {
 
   /// `Main top`
   String get layoutMainTop {
-    return Intl.message(
-      'Main top',
-      name: 'layoutMainTop',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Main top', name: 'layoutMainTop', desc: '', args: []);
   }
 
   /// `Main bottom`
@@ -382,22 +321,12 @@ class S {
 
   /// `Border`
   String get borderSettings {
-    return Intl.message(
-      'Border',
-      name: 'borderSettings',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Border', name: 'borderSettings', desc: '', args: []);
   }
 
   /// `Color`
   String get borderColor {
-    return Intl.message(
-      'Color',
-      name: 'borderColor',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Color', name: 'borderColor', desc: '', args: []);
   }
 
   /// `Thickness`
@@ -412,12 +341,7 @@ class S {
 
   /// `None`
   String get borderNone {
-    return Intl.message(
-      'None',
-      name: 'borderNone',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('None', name: 'borderNone', desc: '', args: []);
   }
 
   /// `Canvas background settings`
@@ -602,12 +526,7 @@ class S {
 
   /// `Crop image`
   String get clipTitle {
-    return Intl.message(
-      'Crop image',
-      name: 'clipTitle',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Crop image', name: 'clipTitle', desc: '', args: []);
   }
 
   /// `Loading image...`
@@ -642,12 +561,7 @@ class S {
 
   /// `Done`
   String get clipDoneTooltip {
-    return Intl.message(
-      'Done',
-      name: 'clipDoneTooltip',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Done', name: 'clipDoneTooltip', desc: '', args: []);
   }
 
   /// `Rectangle`
@@ -672,42 +586,22 @@ class S {
 
   /// `Circle`
   String get shapeCircle {
-    return Intl.message(
-      'Circle',
-      name: 'shapeCircle',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Circle', name: 'shapeCircle', desc: '', args: []);
   }
 
   /// `Heart`
   String get shapeHeart {
-    return Intl.message(
-      'Heart',
-      name: 'shapeHeart',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Heart', name: 'shapeHeart', desc: '', args: []);
   }
 
   /// `Star`
   String get shapeStar {
-    return Intl.message(
-      'Star',
-      name: 'shapeStar',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Star', name: 'shapeStar', desc: '', args: []);
   }
 
   /// `Settings`
   String get settingTitle {
-    return Intl.message(
-      'Settings',
-      name: 'settingTitle',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Settings', name: 'settingTitle', desc: '', args: []);
   }
 
   /// `Purchase`
@@ -762,12 +656,7 @@ class S {
 
   /// `Version`
   String get settingVersion {
-    return Intl.message(
-      'Version',
-      name: 'settingVersion',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Version', name: 'settingVersion', desc: '', args: []);
   }
 
   /// `Contact us`
@@ -1222,12 +1111,7 @@ class S {
 
   /// `Zoom In`
   String get videoAnimZoomIn {
-    return Intl.message(
-      'Zoom In',
-      name: 'videoAnimZoomIn',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Zoom In', name: 'videoAnimZoomIn', desc: '', args: []);
   }
 
   /// `Zoom Out`
@@ -1242,12 +1126,7 @@ class S {
 
   /// `None`
   String get videoAnimNone {
-    return Intl.message(
-      'None',
-      name: 'videoAnimNone',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('None', name: 'videoAnimNone', desc: '', args: []);
   }
 
   /// `Edit clip`
@@ -1312,32 +1191,17 @@ class S {
 
   /// `Fast`
   String get videoSpeedFast {
-    return Intl.message(
-      'Fast',
-      name: 'videoSpeedFast',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Fast', name: 'videoSpeedFast', desc: '', args: []);
   }
 
   /// `Normal`
   String get videoSpeedNormal {
-    return Intl.message(
-      'Normal',
-      name: 'videoSpeedNormal',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Normal', name: 'videoSpeedNormal', desc: '', args: []);
   }
 
   /// `Slow`
   String get videoSpeedSlow {
-    return Intl.message(
-      'Slow',
-      name: 'videoSpeedSlow',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Slow', name: 'videoSpeedSlow', desc: '', args: []);
   }
 
   /// `Tap the active photo again to customize animation & duration`
@@ -1482,12 +1346,7 @@ class S {
 
   /// `Change`
   String get videoChangeMusic {
-    return Intl.message(
-      'Change',
-      name: 'videoChangeMusic',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Change', name: 'videoChangeMusic', desc: '', args: []);
   }
 
   /// `Remove music`
@@ -1505,6 +1364,106 @@ class S {
     return Intl.message(
       'Unable to load this audio file. Please pick an MP3, M4A, or WAV file.',
       name: 'videoMusicLoadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose music source`
+  String get videoMusicSourceTitle {
+    return Intl.message(
+      'Choose music source',
+      name: 'videoMusicSourceTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Extract audio from video`
+  String get videoMusicFromVideo {
+    return Intl.message(
+      'Extract audio from video',
+      name: 'videoMusicFromVideo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pick a video from your library and use its audio track`
+  String get videoMusicFromVideoSubtitle {
+    return Intl.message(
+      'Pick a video from your library and use its audio track',
+      name: 'videoMusicFromVideoSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose from Music library`
+  String get videoMusicFromLibrary {
+    return Intl.message(
+      'Choose from Music library',
+      name: 'videoMusicFromLibrary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pick local non-DRM songs saved on this device`
+  String get videoMusicFromLibrarySubtitle {
+    return Intl.message(
+      'Pick local non-DRM songs saved on this device',
+      name: 'videoMusicFromLibrarySubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose from Files`
+  String get videoMusicFromFiles {
+    return Intl.message(
+      'Choose from Files',
+      name: 'videoMusicFromFiles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Supports MP3, M4A, WAV, and other audio files`
+  String get videoMusicFromFilesSubtitle {
+    return Intl.message(
+      'Supports MP3, M4A, WAV, and other audio files',
+      name: 'videoMusicFromFilesSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This song is DRM-protected (e.g. Apple Music streaming) and cannot be exported into a video.`
+  String get videoMusicDrmProtected {
+    return Intl.message(
+      'This song is DRM-protected (e.g. Apple Music streaming) and cannot be exported into a video.',
+      name: 'videoMusicDrmProtected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The selected video does not contain an audio track.`
+  String get videoMusicNoAudioTrack {
+    return Intl.message(
+      'The selected video does not contain an audio track.',
+      name: 'videoMusicNoAudioTrack',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Processing audio...`
+  String get videoMusicImporting {
+    return Intl.message(
+      'Processing audio...',
+      name: 'videoMusicImporting',
       desc: '',
       args: [],
     );

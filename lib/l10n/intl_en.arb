@@ -190,5 +190,15 @@
   "videoImportMusic": "Import music",
   "videoChangeMusic": "Change",
   "videoRemoveMusic": "Remove music",
-  "videoMusicLoadFailed": "Unable to load this audio file. Please pick an MP3, M4A, or WAV file."
+  "videoMusicLoadFailed": "Unable to load this audio file. Please pick an MP3, M4A, or WAV file.",
+  "videoMusicSourceTitle": "Choose music source",
+  "videoMusicFromVideo": "Extract audio from video",
+  "videoMusicFromVideoSubtitle": "Pick a video from your library and use its audio track",
+  "videoMusicFromLibrary": "Choose from Music library",
+  "videoMusicFromLibrarySubtitle": "Pick local non-DRM songs saved on this device",
+  "videoMusicFromFiles": "Choose from Files",
+  "videoMusicFromFilesSubtitle": "Supports MP3, M4A, WAV, and other audio files",
+  "videoMusicDrmProtected": "This song is DRM-protected (e.g. Apple Music streaming) and cannot be exported into a video.",
+  "videoMusicNoAudioTrack": "The selected video does not contain an audio track.",
+  "videoMusicImporting": "Processing audio..."
 }

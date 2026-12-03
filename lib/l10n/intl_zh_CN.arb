@@ -190,5 +190,15 @@
   "videoImportMusic": "导入音乐",
   "videoChangeMusic": "更换",
   "videoRemoveMusic": "移除音乐",
-  "videoMusicLoadFailed": "无法读取此音频文件，请改选 MP3、M4A 或 WAV 格式。"
+  "videoMusicLoadFailed": "无法读取此音频文件，请改选 MP3、M4A 或 WAV 格式。",
+  "videoMusicSourceTitle": "选择音乐来源",
+  "videoMusicFromVideo": "从相册视频提取声音",
+  "videoMusicFromVideoSubtitle": "选择一段手机视频，仅提取其中的音频作为配乐",
+  "videoMusicFromLibrary": "从音乐库选择",
+  "videoMusicFromLibrarySubtitle": "选择已同步到本地的歌曲（不含受版权保护的流媒体曲目）",
+  "videoMusicFromFiles": "从文件选择",
+  "videoMusicFromFilesSubtitle": "支持 MP3、M4A、WAV 等音频文件",
+  "videoMusicDrmProtected": "此歌曲受版权保护（如 Apple Music 流媒体曲目），无法导出至视频，请改用本地音频或从视频提取声音。",
+  "videoMusicNoAudioTrack": "所选视频没有声音轨道，请选择其他有声音的视频。",
+  "videoMusicImporting": "正在处理音频..."
 }
