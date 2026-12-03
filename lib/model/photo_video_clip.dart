@@ -22,6 +22,13 @@ enum PhotoAnimationType {
   final String id;
   final IconData icon;
 
+  static PhotoAnimationType fromId(String? id) {
+    return PhotoAnimationType.values.firstWhere(
+      (type) => type.id == id,
+      orElse: () => PhotoAnimationType.flyInLeftToRight,
+    );
+  }
+
   /// Presets eligible for random assignment (excludes [none]).
   static const List<PhotoAnimationType> animatedValues = [
     flyInLeftToRight,
@@ -59,6 +66,13 @@ enum VideoAspectRatio {
   final int height;
 
   double get value => width / height;
+
+  static VideoAspectRatio fromName(String? name) {
+    return VideoAspectRatio.values.firstWhere(
+      (ratio) => ratio.name == name,
+      orElse: () => VideoAspectRatio.portrait9x16,
+    );
+  }
 }
 
 /// Visual transform evaluated at a normalized transition progress [0.0, 1.0].

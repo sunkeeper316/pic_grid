@@ -7,7 +7,9 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pic_grid/generated/l10n.dart';
 import 'package:pic_grid/model/photo_video_clip.dart';
+import 'package:pic_grid/model/photo_video_project.dart';
 import 'package:pic_grid/services/photo_video_exporter.dart';
+import 'package:pic_grid/services/photo_video_project_service.dart';
 import 'package:pic_grid/services/review_prompt_service.dart';
 import 'package:pic_grid/ui/view/photo_picker/photo_picker_view.dart';
 
@@ -23,6 +25,7 @@ class PhotoVideoViewController extends GetxController
   Ticker? _ticker;
   Duration? _lastTickElapsed;
   int? _editingClipIndex;
+  String? _projectId;
 
   int get totalDurationMs =>
       clips.fold<int>(0, (sum, clip) => sum + clip.durationMs);
@@ -32,9 +35,20 @@ class PhotoVideoViewController extends GetxController
     super.onInit();
     _ticker = createTicker(_onTick);
     final arguments = Get.arguments;
-    if (arguments is List<XFile> && arguments.isNotEmpty) {
+    if (arguments is PhotoVideoProject) {
+      _loadProject(arguments);
+    } else if (arguments is List<XFile> && arguments.isNotEmpty) {
+      _projectId = null;
       _setImages(arguments.take(PhotoPickerView.maxAssets).toList());
     }
+  }
+
+  void _loadProject(PhotoVideoProject project) {
+    _projectId = project.id;
+    aspectRatio.value = project.aspectRatio;
+    clips.assignAll(project.clips);
+    currentTimeMs.value = 0;
+    play();
   }
 
   @override
@@ -204,6 +218,7 @@ class PhotoVideoViewController extends GetxController
     pause();
     final images = await PhotoPickerView.pick(context);
     if (images.isNotEmpty) {
+      _projectId = null;
       _setImages(images);
     } else if (wasPlaying) {
       play();
@@ -241,6 +256,20 @@ class PhotoVideoViewController extends GetxController
       );
 
       await Gal.putVideo(tempVideoPath);
+
+      try {
+        final saved = await PhotoVideoProjectService.instance
+            .saveExportedProject(
+              existingProjectId: _projectId,
+              aspectRatio: aspectRatio.value,
+              clips: clips.toList(),
+            );
+        _projectId = saved.id;
+        clips.assignAll(saved.clips);
+      } catch (error) {
+        debugPrint('Failed to save local video history: $error');
+      }
+
       Get.snackbar(
         S.current.success,
         S.current.videoSavedToAlbum,

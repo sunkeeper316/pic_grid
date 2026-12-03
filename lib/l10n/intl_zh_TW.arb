@@ -169,5 +169,26 @@
   "videoSpeedFast": "快",
   "videoSpeedNormal": "適中",
   "videoSpeedSlow": "慢",
-  "videoTimelineEditHint": "再次點擊選中照片可個別調整動畫與秒數"
+  "videoTimelineEditHint": "再次點擊選中照片可個別調整動畫與秒數",
+  "videoHistoryTitle": "已匯出影片紀錄",
+  "videoHistoryPhotoCount": "{count} 張",
+  "@videoHistoryPhotoCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "videoHistoryDeleteTitle": "刪除影片紀錄？",
+  "videoHistoryDeleteMessage": "將刪除此筆本機編輯紀錄（不會刪除已儲存到相簿的影片）。",
+  "exportedHistoryTitle": "已匯出紀錄",
+  "exportedHistoryFilterAll": "全部",
+  "exportedHistoryTypeCollage": "拼貼",
+  "exportedHistoryTypeVideo": "影片",
+  "exportedHistoryCategoryEmpty": "此分類尚無匯出紀錄",
+  "exportedHistoryDeleteTitle": "刪除匯出紀錄？",
+  "exportedHistoryDeleteMessage": "將刪除此筆本機編輯紀錄（不會刪除已儲存到相簿的作品）。",
+  "videoMusicTooltip": "背景音樂",
+  "videoImportMusic": "匯入音樂",
+  "videoChangeMusic": "更換",
+  "videoRemoveMusic": "移除音樂",
+  "videoMusicLoadFailed": "無法讀取此音訊檔案，請改選 MP3、M4A 或 WAV 格式。"
 }

@@ -21,6 +21,7 @@ class PhotoVideoExporter {
   static Future<String> export({
     required List<PhotoVideoClip> clips,
     required VideoAspectRatio aspectRatio,
+    String? audioPath,
     int fps = defaultFps,
     void Function(double progress)? onProgress,
   }) async {
@@ -48,6 +49,7 @@ class PhotoVideoExporter {
           'height': aspectRatio.height,
           'fps': fps,
           'clips': clips.map((clip) => clip.toExportJson()).toList(),
+          if (audioPath != null && audioPath.isNotEmpty) 'audioPath': audioPath,
         },
       );
       if (path == null || path.isEmpty) {

@@ -7,6 +7,8 @@ import 'package:gal/gal.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pic_grid/generated/l10n.dart';
+import 'package:pic_grid/model/grid_collage_project.dart';
+import 'package:pic_grid/services/grid_collage_project_service.dart';
 import 'package:pic_grid/services/review_prompt_service.dart';
 import 'package:pic_grid/ui/view/photo_picker/photo_picker_view.dart';
 
@@ -41,6 +43,7 @@ class GridCollageViewController extends GetxController {
   var rowProportions = <double>[].obs;
   var colProportions = <double>[].obs;
   var localProportions = <List<double>>[].obs;
+  String? _projectId;
 
   bool get usesMainPhotoLayout =>
       selectedImages.length.isOdd && selectedImages.length != 9;
@@ -49,9 +52,35 @@ class GridCollageViewController extends GetxController {
   void onInit() {
     super.onInit();
     final arguments = Get.arguments;
-    if (arguments is List<XFile> && arguments.length >= 2) {
+    if (arguments is GridCollageProject) {
+      _loadProject(arguments);
+    } else if (arguments is List<XFile> && arguments.length >= 2) {
+      _projectId = null;
       selectedImages.assignAll(arguments.take(12));
       _initializeProportions();
+    }
+  }
+
+  void _loadProject(GridCollageProject project) {
+    _projectId = project.id;
+    selectedImages.assignAll(project.images.take(12));
+    _initializeProportions();
+
+    canvasAspectRatio.value = project.aspectRatio;
+    borderWidth.value = project.borderWidth;
+    borderColor.value = project.borderColor;
+    mainPhotoPosition.value = project.mainPhotoPosition;
+    evenLayoutByColumns.value = project.evenLayoutByColumns;
+
+    if (project.rowProportions.isNotEmpty &&
+        project.colProportions.isNotEmpty) {
+      rowProportions.assignAll(project.rowProportions);
+      colProportions.assignAll(project.colProportions);
+    }
+    if (project.localProportions.isNotEmpty) {
+      localProportions.assignAll(
+        project.localProportions.map(List<double>.of).toList(),
+      );
     }
   }
 
@@ -60,6 +89,7 @@ class GridCollageViewController extends GetxController {
     if (context == null) return;
     final List<XFile> images = await PhotoPickerView.pick(context);
     if (images.isNotEmpty) {
+      _projectId = null;
       selectedImages.value = images;
       _initializeProportions();
     }
@@ -104,6 +134,27 @@ class GridCollageViewController extends GetxController {
         pngBytes,
         name: 'pic_grid_${DateTime.now().millisecondsSinceEpoch}',
       );
+
+      try {
+        final saved = await GridCollageProjectService.instance
+            .saveExportedProject(
+              existingProjectId: _projectId,
+              aspectRatio: canvasAspectRatio.value,
+              borderWidth: borderWidth.value,
+              borderColor: borderColor.value,
+              mainPhotoPosition: mainPhotoPosition.value,
+              evenLayoutByColumns: evenLayoutByColumns.value,
+              rowProportions: rowProportions.toList(),
+              colProportions: colProportions.toList(),
+              localProportions: localProportions.toList(),
+              images: selectedImages.toList(),
+              coverPngBytes: pngBytes,
+            );
+        _projectId = saved.id;
+      } catch (error) {
+        debugPrint('Failed to save local collage history: $error');
+      }
+
       Get.snackbar(
         S.current.success,
         S.current.imageSavedToAlbum,

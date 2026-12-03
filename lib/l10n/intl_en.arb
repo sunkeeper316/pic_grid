@@ -169,5 +169,26 @@
   "videoSpeedFast": "Fast",
   "videoSpeedNormal": "Normal",
   "videoSpeedSlow": "Slow",
-  "videoTimelineEditHint": "Tap the active photo again to customize animation & duration"
+  "videoTimelineEditHint": "Tap the active photo again to customize animation & duration",
+  "videoHistoryTitle": "Exported Videos",
+  "videoHistoryPhotoCount": "{count} photos",
+  "@videoHistoryPhotoCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "videoHistoryDeleteTitle": "Delete video record?",
+  "videoHistoryDeleteMessage": "This deletes the local edit record. The video already saved in your album will remain untouched.",
+  "exportedHistoryTitle": "Exported History",
+  "exportedHistoryFilterAll": "All",
+  "exportedHistoryTypeCollage": "Collage",
+  "exportedHistoryTypeVideo": "Video",
+  "exportedHistoryCategoryEmpty": "No exports in this category yet",
+  "exportedHistoryDeleteTitle": "Delete export record?",
+  "exportedHistoryDeleteMessage": "This deletes the local edit record. The file already saved in your album will remain untouched.",
+  "videoMusicTooltip": "Background music",
+  "videoImportMusic": "Import music",
+  "videoChangeMusic": "Change",
+  "videoRemoveMusic": "Remove music",
+  "videoMusicLoadFailed": "Unable to load this audio file. Please pick an MP3, M4A, or WAV file."
 }

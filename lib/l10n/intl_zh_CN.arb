@@ -169,5 +169,26 @@
   "videoSpeedFast": "快",
   "videoSpeedNormal": "适中",
   "videoSpeedSlow": "慢",
-  "videoTimelineEditHint": "再次点击选中照片可单独调整动画与时长"
+  "videoTimelineEditHint": "再次点击选中照片可单独调整动画与时长",
+  "videoHistoryTitle": "已导出视频记录",
+  "videoHistoryPhotoCount": "{count} 张",
+  "@videoHistoryPhotoCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "videoHistoryDeleteTitle": "删除视频记录？",
+  "videoHistoryDeleteMessage": "将删除此条本地编辑记录（不会删除已保存到相册的视频）。",
+  "exportedHistoryTitle": "已导出记录",
+  "exportedHistoryFilterAll": "全部",
+  "exportedHistoryTypeCollage": "拼图",
+  "exportedHistoryTypeVideo": "视频",
+  "exportedHistoryCategoryEmpty": "此分类暂无导出记录",
+  "exportedHistoryDeleteTitle": "删除导出记录？",
+  "exportedHistoryDeleteMessage": "将删除此条本地编辑记录（不会删除已保存到相册的作品）。",
+  "videoMusicTooltip": "背景音乐",
+  "videoImportMusic": "导入音乐",
+  "videoChangeMusic": "更换",
+  "videoRemoveMusic": "移除音乐",
+  "videoMusicLoadFailed": "无法读取此音频文件，请改选 MP3、M4A 或 WAV 格式。"
 }
