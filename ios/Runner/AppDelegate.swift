@@ -3,10 +3,12 @@ import CoreGraphics
 import CoreVideo
 import Flutter
 import UIKit
+import UniformTypeIdentifiers
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var videoExporter: PhotoVideoExporter?
+  private var videoAudioBridge: PhotoVideoAudioBridge?
 
   override func application(
     _ application: UIApplication,
@@ -17,7 +19,181 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    videoExporter = PhotoVideoExporter(messenger: engineBridge.applicationRegistrar.messenger())
+    let messenger = engineBridge.applicationRegistrar.messenger()
+    videoExporter = PhotoVideoExporter(messenger: messenger)
+    videoAudioBridge = PhotoVideoAudioBridge(messenger: messenger)
+  }
+}
+
+private final class PhotoVideoAudioBridge: NSObject, UIDocumentPickerDelegate {
+  private let channel: FlutterMethodChannel
+  private var audioPlayer: AVAudioPlayer?
+  private var pendingPickResult: FlutterResult?
+
+  init(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(
+      name: "com.sun.pic_grid/video_audio",
+      binaryMessenger: messenger
+    )
+    super.init()
+
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { return }
+      switch call.method {
+      case "pickAudioFile":
+        self.handlePickAudioFile(result: result)
+      case "prepareAudio":
+        self.handlePrepareAudio(arguments: call.arguments, result: result)
+      case "playAudio":
+        self.handlePlayAudio(arguments: call.arguments, result: result)
+      case "pauseAudio":
+        self.audioPlayer?.pause()
+        result(nil)
+      case "seekAudio":
+        self.handleSeekAudio(arguments: call.arguments, result: result)
+      case "stopAudio":
+        self.audioPlayer?.stop()
+        self.audioPlayer = nil
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func topViewController() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow)
+      ?? scenes.flatMap(\.windows).first
+    var top = window?.rootViewController
+    while let presented = top?.presentedViewController {
+      top = presented
+    }
+    return top
+  }
+
+  private func handlePickAudioFile(result: @escaping FlutterResult) {
+    if let existing = pendingPickResult {
+      existing(nil)
+      pendingPickResult = nil
+    }
+
+    guard let presenter = topViewController() else {
+      result(FlutterError(code: "NO_PRESENTER", message: "Unable to present file picker.", details: nil))
+      return
+    }
+
+    pendingPickResult = result
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.audio], asCopy: true)
+    picker.delegate = self
+    picker.allowsMultipleSelection = false
+    presenter.present(picker, animated: true)
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    let callback = pendingPickResult
+    pendingPickResult = nil
+
+    guard let sourceURL = urls.first else {
+      callback?(nil)
+      return
+    }
+
+    let originalName = sourceURL.lastPathComponent
+    let ext = sourceURL.pathExtension.isEmpty ? "mp3" : sourceURL.pathExtension.lowercased()
+    let destName = "pic_grid_audio_\(Int(Date().timeIntervalSince1970 * 1000)).\(ext)"
+    let destURL = FileManager.default.temporaryDirectory.appendingPathComponent(destName)
+    try? FileManager.default.removeItem(at: destURL)
+
+    do {
+      try FileManager.default.copyItem(at: sourceURL, to: destURL)
+      callback?([
+        "path": destURL.path,
+        "name": originalName,
+      ])
+    } catch {
+      callback?(
+        FlutterError(
+          code: "COPY_FAILED",
+          message: error.localizedDescription,
+          details: nil
+        )
+      )
+    }
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    let callback = pendingPickResult
+    pendingPickResult = nil
+    callback?(nil)
+  }
+
+  private func handlePrepareAudio(arguments: Any?, result: @escaping FlutterResult) {
+    guard
+      let args = arguments as? [String: Any],
+      let path = args["path"] as? String,
+      !path.isEmpty
+    else {
+      result(FlutterError(code: "INVALID_ARGS", message: "Audio path is required.", details: nil))
+      return
+    }
+
+    audioPlayer?.stop()
+    audioPlayer = nil
+
+    do {
+      let session = AVAudioSession.sharedInstance()
+      try session.setCategory(.playback, mode: .default)
+      try session.setActive(true)
+
+      let player = try AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
+      player.numberOfLoops = -1
+      player.prepareToPlay()
+      audioPlayer = player
+      result(nil)
+    } catch {
+      result(
+        FlutterError(
+          code: "AUDIO_PREPARE_FAILED",
+          message: error.localizedDescription,
+          details: nil
+        )
+      )
+    }
+  }
+
+  private func handlePlayAudio(arguments: Any?, result: @escaping FlutterResult) {
+    guard let player = audioPlayer else {
+      result(nil)
+      return
+    }
+    if let args = arguments as? [String: Any], let posMs = args["positionMs"] as? Int {
+      seekPlayer(player, positionMs: posMs)
+    }
+    if !player.isPlaying {
+      player.play()
+    }
+    result(nil)
+  }
+
+  private func handleSeekAudio(arguments: Any?, result: @escaping FlutterResult) {
+    guard
+      let player = audioPlayer,
+      let args = arguments as? [String: Any],
+      let posMs = args["positionMs"] as? Int
+    else {
+      result(nil)
+      return
+    }
+    seekPlayer(player, positionMs: posMs)
+    result(nil)
+  }
+
+  private func seekPlayer(_ player: AVAudioPlayer, positionMs: Int) {
+    let duration = player.duration
+    guard duration > 0 else { return }
+    let seconds = Double(max(0, positionMs)) / 1000.0
+    player.currentTime = seconds.truncatingRemainder(dividingBy: duration)
   }
 }
 
@@ -121,6 +297,8 @@ private final class PhotoVideoExporter: NSObject, FlutterStreamHandler {
       return
     }
 
+    let audioPath = args["audioPath"] as? String
+
     let clips: [ClipSpec] = rawClips.compactMap { item in
       guard
         let path = item["path"] as? String,
@@ -149,6 +327,7 @@ private final class PhotoVideoExporter: NSObject, FlutterStreamHandler {
         width: width,
         height: height,
         fps: fps,
+        audioPath: audioPath,
         completion: { exportResult in
           DispatchQueue.main.async {
             switch exportResult {
@@ -174,9 +353,12 @@ private final class PhotoVideoExporter: NSObject, FlutterStreamHandler {
     width: Int,
     height: Int,
     fps: Int,
+    audioPath: String?,
     completion: @escaping (Result<String, Error>) -> Void
   ) {
     let targetSize = CGSize(width: width, height: height)
+    let hasAudio = audioPath.map { !$0.isEmpty && FileManager.default.fileExists(atPath: $0) } ?? false
+    let videoProgressWeight: Double = hasAudio ? 0.85 : 1.0
 
     // Pre-render each photo once into an aspect-fill, EXIF-normalized CGImage.
     var preparedImages: [CGImage] = []
@@ -201,12 +383,12 @@ private final class PhotoVideoExporter: NSObject, FlutterStreamHandler {
     let totalFrames = max(1, Int((Double(totalDurationMs) * Double(fps) / 1000.0).rounded()))
 
     let fileName = "pic_grid_video_\(Int(Date().timeIntervalSince1970 * 1000)).mp4"
-    let outputURL = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
-    try? FileManager.default.removeItem(at: outputURL)
+    let videoOnlyURL = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
+    try? FileManager.default.removeItem(at: videoOnlyURL)
 
     let writer: AVAssetWriter
     do {
-      writer = try AVAssetWriter(outputURL: outputURL, fileType: .mp4)
+      writer = try AVAssetWriter(outputURL: videoOnlyURL, fileType: .mp4)
     } catch {
       completion(.failure(error))
       return
@@ -354,10 +536,11 @@ private final class PhotoVideoExporter: NSObject, FlutterStreamHandler {
         }
 
         frameIndex += 1
-        let percent = Int((Double(frameIndex) / Double(totalFrames)) * 100.0)
+        let overallProgress = (Double(frameIndex) / Double(totalFrames)) * videoProgressWeight
+        let percent = Int(overallProgress * 100.0)
         if percent != lastReportedPercent {
           lastReportedPercent = percent
-          self.emitProgress(Double(frameIndex) / Double(totalFrames))
+          self.emitProgress(overallProgress)
         }
       }
 
@@ -365,9 +548,7 @@ private final class PhotoVideoExporter: NSObject, FlutterStreamHandler {
         finished = true
         writerInput.markAsFinished()
         writer.finishWriting {
-          if writer.status == .completed {
-            completion(.success(outputURL.path))
-          } else {
+          guard writer.status == .completed else {
             completion(
               .failure(
                 writer.error ?? NSError(
@@ -377,8 +558,133 @@ private final class PhotoVideoExporter: NSObject, FlutterStreamHandler {
                 )
               )
             )
+            return
+          }
+
+          if hasAudio, let audioPath {
+            self.muxAudio(
+              audioPath: audioPath,
+              intoVideoURL: videoOnlyURL,
+              completion: completion
+            )
+          } else {
+            completion(.success(videoOnlyURL.path))
           }
         }
+      }
+    }
+  }
+
+  private func muxAudio(
+    audioPath: String,
+    intoVideoURL videoURL: URL,
+    completion: @escaping (Result<String, Error>) -> Void
+  ) {
+    let videoAsset = AVURLAsset(url: videoURL)
+    let audioAsset = AVURLAsset(url: URL(fileURLWithPath: audioPath))
+
+    guard
+      let sourceVideoTrack = videoAsset.tracks(withMediaType: .video).first,
+      let sourceAudioTrack = audioAsset.tracks(withMediaType: .audio).first
+    else {
+      // Fall back to video-only if audio track cannot be decoded.
+      completion(.success(videoURL.path))
+      return
+    }
+
+    let videoDuration = videoAsset.duration
+    let audioDuration = audioAsset.duration
+    guard videoDuration.isValid, videoDuration > .zero, audioDuration.isValid, audioDuration > .zero else {
+      completion(.success(videoURL.path))
+      return
+    }
+
+    let composition = AVMutableComposition()
+    guard
+      let compVideoTrack = composition.addMutableTrack(
+        withMediaType: .video,
+        preferredTrackID: kCMPersistentTrackID_Invalid
+      ),
+      let compAudioTrack = composition.addMutableTrack(
+        withMediaType: .audio,
+        preferredTrackID: kCMPersistentTrackID_Invalid
+      )
+    else {
+      completion(.success(videoURL.path))
+      return
+    }
+
+    do {
+      try compVideoTrack.insertTimeRange(
+        CMTimeRange(start: .zero, duration: videoDuration),
+        of: sourceVideoTrack,
+        at: .zero
+      )
+
+      var cursor = CMTime.zero
+      while cursor < videoDuration {
+        let remaining = CMTimeSubtract(videoDuration, cursor)
+        let sliceDuration = CMTimeMinimum(audioDuration, remaining)
+        if sliceDuration <= .zero { break }
+        try compAudioTrack.insertTimeRange(
+          CMTimeRange(start: .zero, duration: sliceDuration),
+          of: sourceAudioTrack,
+          at: cursor
+        )
+        cursor = CMTimeAdd(cursor, sliceDuration)
+      }
+    } catch {
+      try? FileManager.default.removeItem(at: videoURL)
+      completion(.failure(error))
+      return
+    }
+
+    // Apply a smooth 1-second fade-out at the end of the audio track.
+    let fadeLength = CMTimeMinimum(CMTime(seconds: 1.0, preferredTimescale: 600), videoDuration)
+    let fadeStart = CMTimeSubtract(videoDuration, fadeLength)
+    let audioParams = AVMutableAudioMixInputParameters(track: compAudioTrack)
+    audioParams.setVolume(1.0, at: .zero)
+    audioParams.setVolumeRamp(
+      fromStartVolume: 1.0,
+      toEndVolume: 0.0,
+      timeRange: CMTimeRange(start: fadeStart, duration: fadeLength)
+    )
+    let audioMix = AVMutableAudioMix()
+    audioMix.inputParameters = [audioParams]
+
+    let finalName = "pic_grid_video_audio_\(Int(Date().timeIntervalSince1970 * 1000)).mp4"
+    let finalURL = FileManager.default.temporaryDirectory.appendingPathComponent(finalName)
+    try? FileManager.default.removeItem(at: finalURL)
+
+    guard let exportSession = AVAssetExportSession(
+      asset: composition,
+      presetName: AVAssetExportPresetHighestQuality
+    ) else {
+      completion(.success(videoURL.path))
+      return
+    }
+
+    exportSession.outputURL = finalURL
+    exportSession.outputFileType = .mp4
+    exportSession.audioMix = audioMix
+    exportSession.shouldOptimizeForNetworkUse = true
+
+    exportSession.exportAsynchronously { [weak self] in
+      try? FileManager.default.removeItem(at: videoURL)
+      if exportSession.status == .completed {
+        self?.emitProgress(1.0)
+        completion(.success(finalURL.path))
+      } else {
+        try? FileManager.default.removeItem(at: finalURL)
+        completion(
+          .failure(
+            exportSession.error ?? NSError(
+              domain: "PhotoVideoExporter",
+              code: 7,
+              userInfo: [NSLocalizedDescriptionKey: "Failed to mix audio into video."]
+            )
+          )
+        )
       }
     }
   }

@@ -150,6 +150,16 @@ class PhotoVideoView extends GetView<PhotoVideoViewController> {
                 title: Text(s.videoEditorTitle),
                 actions: [
                   IconButton(
+                    icon: Icon(
+                      Icons.music_note_rounded,
+                      color: controller.selectedAudioPath.value != null
+                          ? AppColors.blueGreen
+                          : Colors.white,
+                    ),
+                    tooltip: s.videoMusicTooltip,
+                    onPressed: exporting ? null : controller.pickMusicFile,
+                  ),
+                  IconButton(
                     icon: const Icon(Icons.aspect_ratio),
                     tooltip: s.canvasAspectRatio,
                     onPressed: exporting
@@ -311,10 +321,18 @@ class PhotoVideoView extends GetView<PhotoVideoViewController> {
             ? -1
             : controller.resolveClipAt(timeMs).index;
         final isPlaying = controller.isPlaying.value;
+        final audioName = controller.selectedAudioName.value;
+        final hasAudio = controller.selectedAudioPath.value != null;
 
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            _buildMusicBar(
+              context,
+              hasAudio: hasAudio,
+              audioName: audioName,
+            ),
+            const SizedBox(height: 6),
             Row(
               children: [
                 IconButton(
@@ -477,6 +495,86 @@ class PhotoVideoView extends GetView<PhotoVideoViewController> {
           ],
         );
       }),
+    );
+  }
+
+  Widget _buildMusicBar(
+    BuildContext context, {
+    required bool hasAudio,
+    required String? audioName,
+  }) {
+    final s = S.of(context);
+    final disabled = controller.isExporting.value;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.darkGary,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: hasAudio
+              ? AppColors.darkBlueGreen.withValues(alpha: 0.7)
+              : Colors.white12,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.music_note_rounded,
+            size: 16,
+            color: hasAudio ? AppColors.blueGreen : Colors.white60,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: GestureDetector(
+              onTap: disabled ? null : controller.pickMusicFile,
+              behavior: HitTestBehavior.opaque,
+              child: Text(
+                hasAudio
+                    ? (audioName ?? s.videoMusicTooltip)
+                    : s.videoImportMusic,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: hasAudio ? Colors.white : Colors.white70,
+                  fontSize: 12,
+                  fontWeight: hasAudio ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ),
+          ),
+          if (hasAudio) ...[
+            TextButton(
+              onPressed: disabled ? null : controller.pickMusicFile,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.blueGreen,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                s.videoChangeMusic,
+                style: const TextStyle(fontSize: 11),
+              ),
+            ),
+            IconButton(
+              onPressed: disabled ? null : controller.removeMusic,
+              tooltip: s.videoRemoveMusic,
+              icon: const Icon(Icons.close_rounded, size: 16),
+              color: Colors.white60,
+              padding: const EdgeInsets.only(left: 2),
+              constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+            ),
+          ] else
+            GestureDetector(
+              onTap: disabled ? null : controller.pickMusicFile,
+              child: const Icon(
+                Icons.add_circle_outline_rounded,
+                size: 18,
+                color: AppColors.blueGreen,
+              ),
+            ),
+        ],
+      ),
     );
   }
 

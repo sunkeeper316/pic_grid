@@ -321,12 +321,18 @@ class HomeView extends GetView<HomeViewController> {
                               subtitle:
                                   '${s.videoHistoryPhotoCount(project.clips.length)} · '
                                   '${_formatDuration(project.totalDurationMs)}',
-                              animationIcons: project.clips
-                                  .take(5)
-                                  .map((c) => c.animation.icon)
-                                  .toList(),
-                              extraCount: project.clips.length > 5
-                                  ? project.clips.length - 5
+                              animationIcons: [
+                                if (project.audioPath != null)
+                                  Icons.music_note_rounded,
+                                ...project.clips
+                                    .take(project.audioPath != null ? 4 : 5)
+                                    .map((c) => c.animation.icon),
+                              ],
+                              extraCount:
+                                  project.clips.length >
+                                      (project.audioPath != null ? 4 : 5)
+                                  ? project.clips.length -
+                                        (project.audioPath != null ? 4 : 5)
                                   : 0,
                               exportedAtLabel: _formatDateTime(
                                 project.exportedAt,

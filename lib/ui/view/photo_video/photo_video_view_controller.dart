@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:pic_grid/generated/l10n.dart';
 import 'package:pic_grid/model/photo_video_clip.dart';
 import 'package:pic_grid/model/photo_video_project.dart';
+import 'package:pic_grid/services/photo_video_audio_service.dart';
 import 'package:pic_grid/services/photo_video_exporter.dart';
 import 'package:pic_grid/services/photo_video_project_service.dart';
 import 'package:pic_grid/services/review_prompt_service.dart';
@@ -21,6 +23,8 @@ class PhotoVideoViewController extends GetxController
   final currentTimeMs = 0.obs;
   final isExporting = false.obs;
   final exportProgress = 0.0.obs;
+  final selectedAudioPath = RxnString();
+  final selectedAudioName = RxnString();
 
   Ticker? _ticker;
   Duration? _lastTickElapsed;
@@ -48,12 +52,24 @@ class PhotoVideoViewController extends GetxController
     aspectRatio.value = project.aspectRatio;
     clips.assignAll(project.clips);
     currentTimeMs.value = 0;
-    play();
+    final audioPath = project.audioPath;
+    if (audioPath != null && File(audioPath).existsSync()) {
+      unawaited(
+        _loadAudioTrack(
+          path: audioPath,
+          name: project.audioName ?? audioPath.split(Platform.pathSeparator).last,
+          autoplay: true,
+        ),
+      );
+    } else {
+      play();
+    }
   }
 
   @override
   void onClose() {
     _ticker?.dispose();
+    unawaited(PhotoVideoAudioService.stop());
     super.onClose();
   }
 
@@ -83,12 +99,22 @@ class PhotoVideoViewController extends GetxController
       final duration = clips[editingIndex].durationMs;
       if (duration > 0) {
         final offset = (currentTimeMs.value - start).clamp(0, duration - 1);
-        currentTimeMs.value = start + ((offset + deltaMs) % duration);
+        final wrappedOffset = (offset + deltaMs) % duration;
+        final nextTime = start + wrappedOffset;
+        if (wrappedOffset < offset && selectedAudioPath.value != null) {
+          unawaited(PhotoVideoAudioService.seek(nextTime));
+        }
+        currentTimeMs.value = nextTime;
         return;
       }
     }
 
-    currentTimeMs.value = (currentTimeMs.value + deltaMs) % total;
+    final previousTime = currentTimeMs.value;
+    final nextTime = (previousTime + deltaMs) % total;
+    currentTimeMs.value = nextTime;
+    if (nextTime < previousTime && selectedAudioPath.value != null) {
+      unawaited(PhotoVideoAudioService.seek(nextTime));
+    }
   }
 
   void startEditingClip(int index) {
@@ -108,6 +134,9 @@ class PhotoVideoViewController extends GetxController
       _ticker?.start();
     }
     isPlaying.value = true;
+    if (selectedAudioPath.value != null) {
+      unawaited(PhotoVideoAudioService.play(positionMs: currentTimeMs.value));
+    }
   }
 
   void pause() {
@@ -116,6 +145,7 @@ class PhotoVideoViewController extends GetxController
     }
     _lastTickElapsed = null;
     isPlaying.value = false;
+    unawaited(PhotoVideoAudioService.pause());
   }
 
   void togglePlayback() {
@@ -132,7 +162,11 @@ class PhotoVideoViewController extends GetxController
       currentTimeMs.value = 0;
       return;
     }
-    currentTimeMs.value = ms.clamp(0, total - 1);
+    final next = ms.clamp(0, total - 1);
+    currentTimeMs.value = next;
+    if (selectedAudioPath.value != null) {
+      unawaited(PhotoVideoAudioService.seek(next));
+    }
   }
 
   void seekToClip(int index) {
@@ -209,6 +243,65 @@ class PhotoVideoViewController extends GetxController
     aspectRatio.value = ratio;
   }
 
+  Future<void> pickMusicFile() async {
+    if (isExporting.value) return;
+    final wasPlaying = isPlaying.value;
+    pause();
+
+    try {
+      final picked = await PhotoVideoAudioService.pickAudioFile();
+      if (picked == null) {
+        if (wasPlaying) play();
+        return;
+      }
+      await _loadAudioTrack(
+        path: picked.path,
+        name: picked.name,
+        autoplay: true,
+      );
+    } catch (_) {
+      Get.snackbar(
+        S.current.error,
+        S.current.videoMusicLoadFailed,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      if (wasPlaying) play();
+    }
+  }
+
+  Future<void> _loadAudioTrack({
+    required String path,
+    required String name,
+    required bool autoplay,
+  }) async {
+    try {
+      await PhotoVideoAudioService.prepare(path);
+      selectedAudioPath.value = path;
+      selectedAudioName.value = name;
+      currentTimeMs.value = 0;
+      if (autoplay) {
+        play();
+      }
+    } catch (_) {
+      selectedAudioPath.value = null;
+      selectedAudioName.value = null;
+      Get.snackbar(
+        S.current.error,
+        S.current.videoMusicLoadFailed,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      if (autoplay) play();
+    }
+  }
+
+  void removeMusic() {
+    selectedAudioPath.value = null;
+    selectedAudioName.value = null;
+    unawaited(PhotoVideoAudioService.stop());
+  }
+
   Future<void> pickImages() async {
     if (isExporting.value) return;
     final context = Get.context;
@@ -252,6 +345,7 @@ class PhotoVideoViewController extends GetxController
       tempVideoPath = await PhotoVideoExporter.export(
         clips: clips.toList(),
         aspectRatio: aspectRatio.value,
+        audioPath: selectedAudioPath.value,
         onProgress: (progress) => exportProgress.value = progress,
       );
 
@@ -263,9 +357,13 @@ class PhotoVideoViewController extends GetxController
               existingProjectId: _projectId,
               aspectRatio: aspectRatio.value,
               clips: clips.toList(),
+              audioPath: selectedAudioPath.value,
+              audioName: selectedAudioName.value,
             );
         _projectId = saved.id;
         clips.assignAll(saved.clips);
+        selectedAudioPath.value = saved.audioPath;
+        selectedAudioName.value = saved.audioName;
       } catch (error) {
         debugPrint('Failed to save local video history: $error');
       }
